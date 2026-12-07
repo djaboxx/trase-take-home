@@ -1,0 +1,29 @@
+# Enforced by the VPC CNI network policy agent (enableNetworkPolicy=true on the vpc-cni addon).
+# Default deny for every pod in the namespace, then one explicit allow.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: demo
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-client-to-demo-app
+  namespace: demo
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: demo-app
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        # Only pods labelled access=demo-app inside this same namespace.
+        - podSelector:
+            matchLabels:
+              access: demo-app
+      ports:
+        - { protocol: TCP, port: 8080 }

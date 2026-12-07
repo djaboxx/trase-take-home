@@ -1,0 +1,22 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+.terraform.tfstate.lock.info
+tfplan
+*.tfplan
+
+# Credentials / local config
+kubeconfig*
+*.pem
+.env
+
+# Python test env
+.venv/
+__pycache__/
+
+# Terraform debug logs
+*.tflog

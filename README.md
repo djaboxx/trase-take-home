@@ -1,0 +1,143 @@
+# Trase take-home: observable EKS + Argo CD demo
+
+Terraform provisions a small EKS cluster and bootstraps Argo CD. Argo CD then reconciles a small
+nginx demo app (Service, probes, limits, HPA, NetworkPolicy, hardening) from `gitops/workloads/demo-app`.
+
+```
+terraform/            VPC + EKS (community modules), vpc-cni with NetworkPolicy, metrics-server, Argo CD + Application
+gitops/workloads/     Everything Argo CD syncs (Kustomize): demo-app
+scripts/              Evidence scripts: capture-state, netpol-test, load-test (write to evidence/)
+tests/                Static manifest checks; terraform/tests has plan-time variable tests
+docs/observability.md Where to look, plus the alert/SLO proposal
+evidence/             Timestamped output from the scripts (committed after a real run)
+```
+
+## Versions
+
+| Component | Version | Notes |
+|---|---|---|
+| Terraform | >= 1.7 (tested 1.10.5) | |
+| aws provider | ~> 5.95 | |
+| helm provider | ~> 2.17 | |
+| terraform-aws-modules/vpc | ~> 5.16 | |
+| terraform-aws-modules/eks | ~> 20.31 | |
+| EKS | 1.31 | variable `kubernetes_version` |
+| argo-cd chart | 7.7.11 | `argocd_chart_version` |
+| argocd-apps chart | 2.0.2 | renders the Application |
+| demo image | `nginxinc/nginx-unprivileged:1.27.3-alpine@sha256:9e72…` | tag + digest |
+
+Exact provider builds are locked in `terraform/.terraform.lock.hcl`.
+
+## What the modules create and what I changed
+
+- **VPC module**: VPC, 2 private + 2 public subnets across 2 AZs, internet gateway, **one** shared NAT
+  gateway (cost), route tables, ELB subnet tags.
+- **EKS module**: control plane, cluster IAM role, KMS key for secrets, IAM OIDC provider (IRSA), managed node group
+  (`t3.medium`, 2–3 nodes) with its node role, security groups, CloudWatch log group, access entries.
+- **My settings**: access entries only (no `aws-auth`); API endpoint restricted to `api_allowed_cidrs`
+  (`0.0.0.0/0` is rejected by validation); IMDSv2 required with hop limit 1; `vpc-cni` addon with
+  `enableNetworkPolicy=true`; `metrics-server` managed addon; api/audit/authenticator control-plane logs.
+- **Argo CD**: Helm release (ClusterIP, UI via port-forward) plus an `argocd-apps` release that registers
+  the `demo-app` Application with automated sync, prune and self-heal.
+
+Configurable: `region`, `cluster_name`, `kubernetes_version`, `node_instance_types`, `node_capacity_type`,
+`node_min_size`/`node_desired_size`/`node_max_size`, `az_count`, `vpc_cidr`, `gitops_repo_url`, `gitops_revision`.
+
+## Prerequisites and assumptions
+
+AWS credentials in the environment (SSO/profile; none are stored in the repo), `terraform`, `aws`,
+`kubectl`, `jq`. The repo must be pushed somewhere the cluster can clone (public HTTPS URL assumed;
+a private repo needs a repository credential, which I did not add). Local Terraform state is used
+and is git-ignored; use an S3 backend for shared work. The identity running Terraform becomes cluster admin.
+The Terraform role needs broad EC2/EKS/IAM/KMS/Logs permissions; scope it with a permission boundary in a real account.
+
+## Setup
+
+```bash
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # set api_allowed_cidrs (your /32) and gitops_repo_url
+terraform init
+terraform plan -out tfplan                     # review
+terraform apply tfplan                         # ~15 min
+$(terraform output -raw kubeconfig_command)
+kubectl -n argocd get applications             # demo-app should be Synced/Healthy
+```
+
+## Destroy
+
+```bash
+kubectl -n demo delete pod --all --ignore-not-found     # optional
+cd terraform && terraform destroy
+# confirm: no cluster/NAT/EBS/log groups left
+aws eks list-clusters --region us-west-2
+aws ec2 describe-nat-gateways --region us-west-2 --filter Name=state,Values=available,pending
+```
+
+## GitOps demonstration
+
+1. `scripts/capture-state.sh` records the synced commit (`.status.sync.revision`), the running image
+   and the `config-version` annotation.
+2. Change `config-version` in `deployment.yaml` and `configmap.yaml` (v1 → v2), commit, push.
+3. Within ~3 min (default poll) Argo CD syncs; the Deployment rolls; re-run `capture-state.sh` and compare the revision.
+   `kubectl -n argocd get application demo-app -o jsonpath='{.status.sync.revision}'` must equal `git rev-parse HEAD`.
+
+## Security controls
+
+- **NetworkPolicy** (`networkpolicy.yaml`): default-deny ingress for the `demo` namespace and one allow:
+  only pods labelled `access=demo-app` in the same namespace may reach app pods on TCP 8080.
+  **CNI**: Amazon VPC CNI with the network policy agent enabled (`enableNetworkPolicy=true`, needs
+  nodes on a recent kernel, which AL2023 satisfies). Policies are enforced in the node eBPF agent.
+- **Pod hardening**: namespace enforces Pod Security `restricted`; non-root uid 101, read-only root FS,
+  all capabilities dropped, no privilege escalation, seccomp RuntimeDefault, no ServiceAccount token mounted.
+- **Image**: pinned by tag and digest.
+- **Node/API**: IMDSv2 hop limit 1, API CIDR allow-list, KMS secrets encryption, short-lived IAM tokens for Helm.
+- **Test**: `scripts/netpol-test.sh` runs one labelled (expect `HTTP_OK`) and one unlabelled client
+  (expect `HTTP_BLOCKED`) and saves `evidence/netpol-test.txt`.
+
+Still open: no egress policy; no image signature verification (cosign + admission policy);
+no secret store (the app has no secrets; External Secrets/Secrets Manager would be next);
+no ingress/TLS (ClusterIP only, tests run in-cluster); Argo CD runs with defaults and its admin
+account; no Argo CD project restrictions; the Argo CD namespace has no NetworkPolicy.
+
+## Load test and scaling
+
+`scripts/load-test.sh` starts a `load-probe` pod (permitted client) that samples the Service every 15 s,
+and a `load-gen` pod running 16 parallel `wget` loops against `http://demo-app` for 240 s, then removes
+the load and samples until replicas return to the minimum. Output: `evidence/load-test.tsv` and
+`evidence/hpa-events.txt`.
+
+HPA: CPU utilization target 50% of the 50m request, min 2, max 8, scale-up up to +4 pods/30 s,
+scale-down stabilization 60 s (shortened from 300 s so scale-in is visible). Replica count is owned by the
+HPA (no `replicas` in the Deployment). The 8-pod ceiling is 1600m CPU limit and 8 × 50m requests, which
+fits two `t3.medium` nodes; no Cluster Autoscaler/Karpenter is installed, so this demo scales pods only.
+
+Results table: see `evidence/load-test.tsv` (columns: time, phase, elapsed, CPU current/target, ready replicas,
+desired, probe status). Interpretation to fill from a real run: time-to-first-scale-up, peak replicas,
+time back to 2 replicas, and whether any probe returned FAIL.
+
+> Evidence status: the cluster has not been applied from this repository state, so `evidence/` is
+> empty and no scaling result is claimed. Run the scripts after `terraform apply` and commit the output.
+
+## Observability
+
+See [docs/observability.md](docs/observability.md).
+
+## Costs and limits
+
+Approximate us-west-2 on-demand: EKS control plane $0.10/h, 2 × t3.medium ~$0.083/h, NAT gateway
+~$0.045/h plus data: about $0.30/h, i.e. ~$7/day. Run for hours, then destroy. Spot nodes via `node_capacity_type`.
+Limits: single NAT (AZ failure takes out egress), no node autoscaling, no ingress, local state.
+
+## Tests
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install pyyaml
+.venv/bin/python tests/validate_manifests.py   # manifest invariants
+cd terraform && terraform init -backend=false && terraform fmt -check -recursive && terraform validate
+terraform test                                 # variable validation rules (no AWS calls)
+```
+
+## Known gaps
+
+Cluster not applied here (see evidence status); no Prometheus/Grafana; no ingress/TLS; no egress policy;
+no image signing; no CI running the tests; Argo CD tracks a branch rather than a signed tag.
