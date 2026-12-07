@@ -8,6 +8,7 @@ terraform/            VPC + EKS (community modules), vpc-cni with NetworkPolicy,
 gitops/workloads/     Everything Argo CD syncs (Kustomize): demo-app
 scripts/              Evidence scripts: capture-state, netpol-test, load-test (write to evidence/)
 tests/                Static manifest checks; terraform/tests has plan-time variable tests
+.github/workflows/    CI: manifest checks, kustomize render, shellcheck, terraform fmt/validate/test
 docs/observability.md Where to look, plus the alert/SLO proposal
 evidence/             Timestamped output from the scripts (committed after a real run)
 ```
@@ -36,12 +37,17 @@ Exact provider builds are locked in `terraform/.terraform.lock.hcl`.
   (`t3.medium`, 2–3 nodes) with its node role, security groups, CloudWatch log group, access entries.
 - **My settings**: access entries only (no `aws-auth`); API endpoint restricted to `api_allowed_cidrs`
   (`0.0.0.0/0` is rejected by validation); IMDSv2 required with hop limit 1; `vpc-cni` addon with
-  `enableNetworkPolicy=true`; `metrics-server` managed addon; api/audit/authenticator control-plane logs.
+  `enableNetworkPolicy=true`; `metrics-server` managed addon (plus a node security group rule for its 10251/tcp port, which the
+  module's recommended rules do not open; without it the metrics API stays unavailable and the HPA cannot scale); api/audit/authenticator control-plane logs.
 - **Argo CD**: Helm release (ClusterIP, UI via port-forward) plus an `argocd-apps` release that registers
   the `demo-app` Application with automated sync, prune and self-heal.
 
 Configurable: `region`, `cluster_name`, `kubernetes_version`, `node_instance_types`, `node_capacity_type`,
 `node_min_size`/`node_desired_size`/`node_max_size`, `az_count`, `vpc_cidr`, `gitops_repo_url`, `gitops_revision`.
+
+`gitops/` is deliberately not under `.github/`: that directory is only for GitHub's own config (workflows).
+Argo CD pulls `gitops/workloads/demo-app` from the repo by path, so it stays at the top level. GitHub Actions
+is used for CI checks only; delivery remains Terraform (bootstrap) plus Argo CD (reconcile).
 
 ## Prerequisites and assumptions
 
@@ -140,4 +146,4 @@ terraform test                                 # variable validation rules (no A
 ## Known gaps
 
 Cluster not applied here (see evidence status); no Prometheus/Grafana; no ingress/TLS; no egress policy;
-no image signing; no CI running the tests; Argo CD tracks a branch rather than a signed tag.
+no image signing; CI runs static checks only (no apply); Argo CD tracks a branch rather than a signed tag.

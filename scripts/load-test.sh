@@ -2,6 +2,7 @@
 # Generates in-cluster HTTP load, samples HPA/pods/availability every INTERVAL seconds,
 # then removes the load and keeps sampling until replicas return to the minimum.
 # Usage: LOAD_SECONDS=240 WORKERS=16 scripts/load-test.sh
+# shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 LOAD_SECONDS="${LOAD_SECONDS:-240}"

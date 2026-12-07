@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # One allowed and one denied request against the demo Service. Output is also saved to evidence/.
+# shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 OUT="$EVIDENCE_DIR/netpol-test.txt"
 

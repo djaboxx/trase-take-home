@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Snapshot cluster, Argo CD sync state, running commit/image and basic health into evidence/.
+# shellcheck source=scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 set +e # keep capturing when one command fails (e.g. metrics API down); the failure is itself evidence
 OUT="$EVIDENCE_DIR/state-$(date -u +%Y%m%dT%H%M%SZ).txt"
