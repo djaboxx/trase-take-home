@@ -1,0 +1,4 @@
+Events:
+  Type    Reason             Age   From                       Message
+  ----    ------             ----  ----                       -------
+  Normal  SuccessfulRescale  13m   horizontal-pod-autoscaler  New size: 2; reason: Current number of replicas below Spec.MinReplicas

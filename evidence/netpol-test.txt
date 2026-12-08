@@ -1,7 +1,7 @@
-# NetworkPolicy test  2026-12-08T05:15:49Z
+# NetworkPolicy test  2026-12-08T05:16:52Z
 NAME                       POD-SELECTOR                      AGE
-allow-client-to-demo-app   app.kubernetes.io/name=demo-app   6m32s
-default-deny-ingress       <none>                            6m32s
+allow-client-to-demo-app   app.kubernetes.io/name=demo-app   7m35s
+default-deny-ingress       <none>                            7m35s
 --- allowed: client labelled access=demo-app
 result: HTTP_OK   (expected HTTP_OK)
 --- denied: client without the label

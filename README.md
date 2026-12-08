@@ -120,12 +120,33 @@ scale-down stabilization 60 s (shortened from 300 s so scale-in is visible). Rep
 HPA (no `replicas` in the Deployment). The 8-pod ceiling is 1600m CPU limit and 8 × 50m requests, which
 fits two `t3.medium` nodes; no Cluster Autoscaler/Karpenter is installed, so this demo scales pods only.
 
-Results table: see `evidence/load-test.tsv` (columns: time, phase, elapsed, CPU current/target, ready replicas,
-desired, probe status). Interpretation to fill from a real run: time-to-first-scale-up, peak replicas,
-time back to 2 replicas, and whether any probe returned FAIL.
+### Results (us-east-1, 2 x t3.medium, 4 generator pods x 16 `wget` loops, 240 s)
 
-> Evidence status: the cluster has not been applied from this repository state, so `evidence/` is
-> empty and no scaling result is claimed. Run the scripts after `terraform apply` and commit the output.
+Run 1 (`evidence/load-test-run1-generator-limited.tsv`) did **not** scale: one generator pod, capped at 500m CPU,
+held the two nginx pods at 50-51% of request, inside the HPA's 10% tolerance (it scales above about 55%). The cause
+was the generator, not the HPA, so the script now runs `GENERATORS=4` pods.
+
+Run 2 (`evidence/load-test.tsv`, HPA events in `evidence/hpa-events.txt`, all UTC):
+
+| Event | Time | Replicas |
+|---|---|---|
+| Baseline, CPU 2% of request | 05:25:14 | 2 |
+| Load starts (about) | 05:25:15 | 2 |
+| First scale-up (CPU 120% vs 50% target) | 05:25:48 (about 35 s) | 2 to 5 |
+| Peak (max) | 05:26:33 | 8 |
+| Load eases as pods are added (CPU 35-38%) | 05:27-05:29 | 8 to 6 |
+| Scale-in after load removed | 05:34:34-05:35:34 | 5, 3, 2 |
+
+Interpretation: CPU/request is very sensitive because the request is only 50m and nginx serving a static page is cheap,
+so a modest load gives >100% utilization and the HPA reaches the 8-pod ceiling within about 80 s. Scale-in follows
+the configured 60 s stabilization window and 2-pods-per-30 s policy, and ends back at the minimum.
+Availability: 12 of 13 sampled requests through the Service returned 200; one probe returned FAIL at 05:27:34
+(8 replicas, generators saturating the two small nodes, 3 s client timeout). Not diagnosed further; treat it as a
+brief blip under saturation, not as proof of zero downtime.
+
+Caveat on the table: the local machine was heavily loaded, so some `kubectl` samples were delayed (gaps at 05:28:39 to
+05:30:49 and to 05:36:19) and the script was interrupted before its final step. The HPA event log above is the
+authoritative cluster-side timeline.
 
 ## Observability
 
@@ -148,5 +169,5 @@ terraform test                                 # variable validation rules (no A
 
 ## Known gaps
 
-Cluster not applied here (see evidence status); no Prometheus/Grafana; no ingress/TLS; no egress policy;
+no Prometheus/Grafana; no ingress/TLS; no egress policy;
 no image signing; CI runs static checks only (no apply); Argo CD tracks a branch rather than a signed tag.

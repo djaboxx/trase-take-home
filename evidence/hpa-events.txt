@@ -1,0 +1,9 @@
+TIME                   REASON              MSG
+2026-12-08T05:09:33Z   SuccessfulRescale   New size: 2; reason: Current number of replicas below Spec.MinReplicas
+2026-12-08T05:25:48Z   SuccessfulRescale   New size: 5; reason: cpu resource utilization (percentage of request) above target
+2026-12-08T05:26:33Z   SuccessfulRescale   New size: 8; reason: cpu resource utilization (percentage of request) above target
+2026-12-08T05:27:48Z   SuccessfulRescale   New size: 6; reason: All metrics below target
+2026-12-08T05:29:03Z   SuccessfulRescale   New size: 6; reason: cpu resource utilization (percentage of request) above target
+2026-12-08T05:34:34Z   SuccessfulRescale   New size: 5; reason: All metrics below target
+2026-12-08T05:35:04Z   SuccessfulRescale   New size: 3; reason: All metrics below target
+2026-12-08T05:35:34Z   SuccessfulRescale   New size: 2; reason: All metrics below target
