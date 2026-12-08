@@ -1,0 +1,27 @@
+
+Providers required by configuration:
+.
+├── provider[registry.terraform.io/hashicorp/helm] ~> 2.17
+├── provider[registry.terraform.io/hashicorp/aws] ~> 5.95
+├── test.tests.variables
+├── module.eks
+│   ├── provider[registry.terraform.io/hashicorp/tls] >= 3.0.0
+│   ├── provider[registry.terraform.io/hashicorp/time] >= 0.9.0
+│   ├── provider[registry.terraform.io/hashicorp/aws] >= 5.95.0, < 6.0.0
+│   ├── module.self_managed_node_group
+│   │   ├── provider[registry.terraform.io/hashicorp/aws] >= 5.95.0, < 6.0.0
+│   │   └── module.user_data
+│   │       ├── provider[registry.terraform.io/hashicorp/cloudinit] >= 2.0.0
+│   │       └── provider[registry.terraform.io/hashicorp/null] >= 3.0.0
+│   ├── module.eks_managed_node_group
+│   │   ├── provider[registry.terraform.io/hashicorp/aws] >= 5.95.0, < 6.0.0
+│   │   └── module.user_data
+│   │       ├── provider[registry.terraform.io/hashicorp/null] >= 3.0.0
+│   │       └── provider[registry.terraform.io/hashicorp/cloudinit] >= 2.0.0
+│   ├── module.fargate_profile
+│   │   └── provider[registry.terraform.io/hashicorp/aws] >= 5.95.0, < 6.0.0
+│   └── module.kms
+│       └── provider[registry.terraform.io/hashicorp/aws] >= 4.33.0
+└── module.vpc
+    └── provider[registry.terraform.io/hashicorp/aws] >= 5.79.0
+
