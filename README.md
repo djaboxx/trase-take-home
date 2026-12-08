@@ -95,6 +95,14 @@ Pushed `684b893` (v1 to v2) at 05:44:37; Argo CD synced it by itself, finished a
 sync), and rolled the pods; revision `684b893`, `config-version` v2, Synced/Healthy
 (`evidence/state-20261208T054524Z.txt`).
 
+Evidence notes: a first capture at 05:23:16Z failed in its events and logs sections because the local `kubectl`
+was 1.16 (no `--prefix`, cannot sort events); it was removed and re-captured at 05:24:24Z with kubectl 1.31.
+The `## warning events` sections do contain real warnings, left in on purpose and all explained: `FailedScheduling`,
+`InvalidDiskCapacity` and Argo CD `FailedMount` (cache sync timeouts) are from node/add-on start-up about 40 min
+earlier; `Unhealthy` readiness failures are the first load run's new pods starting (connection refused until
+nginx listens); `FailedGetResourceMetric` right after the v2 push is the HPA waiting for metrics from the
+freshly rolled pods.
+
 ## Security controls
 
 - **NetworkPolicy** (`networkpolicy.yaml`): default-deny ingress for the `demo` namespace and one allow:
