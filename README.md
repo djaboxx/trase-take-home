@@ -72,6 +72,9 @@ $(terraform output -raw kubeconfig_command)
 kubectl -n argocd get applications             # demo-app should be Synced/Healthy
 ```
 
+Applied resources (64 added, 0 changed, 0 destroyed): `evidence/terraform-resources.txt`, reconstructed from the apply log
+because `terraform state list` was not captured before teardown.
+
 ## Destroy
 
 ```bash
