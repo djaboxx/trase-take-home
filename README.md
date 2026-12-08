@@ -51,6 +51,7 @@ is used for CI checks only; delivery remains Terraform (bootstrap) plus Argo CD 
 
 ## Prerequisites and assumptions
 
+A reasonably recent `kubectl` (scripts create pods from manifests so they also work with older clients, but the cluster is 1.31).
 AWS credentials in the environment (SSO/profile; none are stored in the repo), `terraform`, `aws`,
 `kubectl`, `jq`. The repo must be pushed somewhere the cluster can clone (public HTTPS URL assumed;
 a private repo needs a repository credential, which I did not add). On Apple Silicon use a native arm64 Terraform: the x86_64 build runs the 725 MB AWS provider under Rosetta and

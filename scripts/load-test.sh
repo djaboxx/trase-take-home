@@ -33,16 +33,14 @@ cleanup() { kubectl -n "$NS" delete pod load-gen load-probe --ignore-not-found -
 trap cleanup EXIT
 cleanup; sleep 2
 
-kubectl -n "$NS" run load-probe --labels=access=demo-app --restart=Never \
-  --overrides="$(pod_overrides load-probe 'sleep 3600')" --image=docker.io/library/busybox:1.37.0 >/dev/null
+create_pod load-probe demo-app 'sleep 3600'
 kubectl -n "$NS" wait --for=condition=Ready pod/load-probe --timeout=90s >/dev/null
 
 T0=$(date +%s)
 sample baseline
 
 loops=""; for _ in $(seq "$WORKERS"); do loops="$loops (while true; do wget -q -O /dev/null http://demo-app; done) &"; done
-kubectl -n "$NS" run load-gen --labels=access=demo-app --restart=Never \
-  --overrides="$(pod_overrides load-gen "$loops wait")" --image=docker.io/library/busybox:1.37.0 >/dev/null
+create_pod load-gen demo-app "$loops wait"
 
 while (( $(date +%s) - T0 < LOAD_SECONDS )); do sleep "$INTERVAL"; sample load; done
 
