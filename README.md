@@ -53,7 +53,9 @@ is used for CI checks only; delivery remains Terraform (bootstrap) plus Argo CD 
 
 AWS credentials in the environment (SSO/profile; none are stored in the repo), `terraform`, `aws`,
 `kubectl`, `jq`. The repo must be pushed somewhere the cluster can clone (public HTTPS URL assumed;
-a private repo needs a repository credential, which I did not add). Local Terraform state is used
+a private repo needs a repository credential, which I did not add). On Apple Silicon use a native arm64 Terraform: the x86_64 build runs the 725 MB AWS provider under Rosetta and
+hits Terraform's 60 s plugin start timeout. If the region is at its VPC quota (default 5), set another `region`
+(this run used `us-east-1`; adjust the region in the destroy checks below). Local Terraform state is used
 and is git-ignored; use an S3 backend for shared work. The identity running Terraform becomes cluster admin.
 The Terraform role needs broad EC2/EKS/IAM/KMS/Logs permissions; scope it with a permission boundary in a real account.
 
