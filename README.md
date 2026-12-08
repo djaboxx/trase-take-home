@@ -90,6 +90,11 @@ aws ec2 describe-nat-gateways --region us-west-2 --filter Name=state,Values=avai
 3. Within ~3 min (default poll) Argo CD syncs; the Deployment rolls; re-run `capture-state.sh` and compare the revision.
    `kubectl -n argocd get application demo-app -o jsonpath='{.status.sync.revision}'` must equal `git rev-parse HEAD`.
 
+Result (2026-12-08 UTC): before, Argo CD revision `a8df7c6`, `config-version` v1 (`evidence/state-20261208T052424Z.txt`).
+Pushed `684b893` (v1 to v2) at 05:44:37; Argo CD synced it by itself, finished at 05:44:55 (about 18 s, no manual
+sync), and rolled the pods; revision `684b893`, `config-version` v2, Synced/Healthy
+(`evidence/state-20261208T054524Z.txt`).
+
 ## Security controls
 
 - **NetworkPolicy** (`networkpolicy.yaml`): default-deny ingress for the `demo` namespace and one allow:
