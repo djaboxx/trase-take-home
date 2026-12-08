@@ -1,0 +1,53 @@
+# Cleanup confirmation 2026-12-08T06:35:19Z
+## terraform state after destroy: resources remaining
+0
+## aws sts get-caller-identity account
+309106931916
+## [us-east-1] eks clusters
+[]
+## [us-east-1] NAT gateways available|pending
+[]
+## [us-east-1] VPCs tagged Cluster=trase-demo
+[]
+## [us-east-1] EC2 instances (pending|running|stopping|stopped) tagged Cluster=trase-demo
+[]
+## [us-east-1] EBS volumes tagged Cluster=trase-demo
+[]
+## [us-east-1] Elastic IPs
+[]
+## [us-east-1] CloudWatch log groups /aws/eks/trase-demo
+[]
+## [us-east-1] KMS alias alias/eks/trase-demo
+[]
+## [us-west-2] eks clusters
+[]
+## [us-west-2] NAT gateways available|pending
+[]
+## [us-west-2] VPCs tagged Cluster=trase-demo
+[]
+## [us-west-2] EC2 instances (pending|running|stopping|stopped) tagged Cluster=trase-demo
+[]
+## [us-west-2] EBS volumes tagged Cluster=trase-demo
+[]
+## [us-west-2] Elastic IPs
+[
+    "35.155.57.183"
+]
+## [us-west-2] CloudWatch log groups /aws/eks/trase-demo
+[]
+## [us-west-2] KMS alias alias/eks/trase-demo
+[]
+## KMS keys created by the runs (scheduled for deletion by terraform destroy, 7-30 day window)
+573e506d-aec3-40b4-9f21-a7ea49010066	PendingDeletion	1799303145.07
+92b273d6-e33b-4dd3-b728-0f3dbaef4a90	PendingDeletion	1799297410.5
+## IAM roles/policies created by the runs (name prefix trase-demo or node group created today)
+[]
+[]
+
+## Notes
+- us-west-2 Elastic IP 35.155.57.183 (eipalloc-068804f70eba8a685) is tagged Project=platform-core, Name=dev-platform-vpc-us-west-2a:
+  it belongs to another project and is not from this work. The first apply attempt in us-west-2 failed at CreateVpc
+  (VpcLimitExceeded) before any NAT/EIP was created; its 14 partial resources were destroyed.
+- Both KMS keys are in PendingDeletion (AWS minimum window); deletion dates: 573e506d... 2027-01-07T06:25:45Z (us-east-1),
+  92b273d6... 2027-01-07T04:50:10Z (us-west-2).
+- IAM: no roles or policies with the trase-demo prefix remain.

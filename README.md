@@ -72,8 +72,10 @@ $(terraform output -raw kubeconfig_command)
 kubectl -n argocd get applications             # demo-app should be Synced/Healthy
 ```
 
-Applied resources (64 added, 0 changed, 0 destroyed): `evidence/terraform-resources.txt`, reconstructed from the apply log
-because `terraform state list` was not captured before teardown.
+Applied resources (64 added, 0 changed, 0 destroyed): `evidence/terraform-state-list.txt` (`terraform state list` taken from
+the pre-destroy state backup) and `evidence/terraform-resources.txt` (the same 64 reconstructed from the apply log).
+Teardown: `evidence/cleanup-confirmation.txt` (state empty; no cluster, NAT, VPC, EBS, EIP, log group or IAM left in
+us-east-1; the two KMS keys are in AWS's mandatory pending-deletion window).
 
 ## Destroy
 
