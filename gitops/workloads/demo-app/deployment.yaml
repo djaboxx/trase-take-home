@@ -20,7 +20,7 @@ spec:
         app.kubernetes.io/name: demo-app
       annotations:
         # Roll pods when the ConfigMap content changes.
-        config-version: "v1"
+        config-version: "v2"
     spec:
       serviceAccountName: demo-app
       automountServiceAccountToken: false

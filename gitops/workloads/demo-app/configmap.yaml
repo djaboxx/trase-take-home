@@ -7,7 +7,7 @@ data:
   # Small, visible config change used to demonstrate GitOps reconciliation.
   index.html: |
     <!doctype html>
-    <html><body><h1>trase demo app</h1><p>config-version: v1</p></body></html>
+    <html><body><h1>trase demo app</h1><p>config-version: v2</p></body></html>
   default.conf: |
     server {
       listen 8080;
